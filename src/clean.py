@@ -42,9 +42,9 @@ print(df['property_sub_type_en'].nunique())
 numeric_cols = df.select_dtypes(include="number").columns
 print(df[numeric_cols].lt(0).sum())
 
-price_check = meter_sales_check = df.loc[:,'actual_worth']/df.loc[:,'procedure_area']
-np.isclose(
-    meter_sales_check,
+calculated_price = df.loc[:,'actual_worth']/df.loc[:,'procedure_area']
+price_match = np.isclose(
+    calculated_price,
     df["meter_sale_price"],
     rtol=1e-5,
     atol=0.01)
