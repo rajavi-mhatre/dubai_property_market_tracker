@@ -23,6 +23,7 @@ print(df["data_raw"].head(10))
 print(df["data_raw"].sample(20, random_state=1))
 df["instance_date"] = pd.to_datetime(df["instance_date"], format="%m/%d/%Y", errors="coerce")
 print(df["instance_date"].isna().sum())
+print(df.loc[df["instance_date"].isna(), "data_raw"])
 
 print(df["data_raw"].str.len().value_counts())
 
@@ -48,20 +49,12 @@ price_match = np.isclose(
     df["meter_sale_price"],
     rtol=1e-5,
     atol=0.01)
+print(price_match.mean())
 
-mean_worth=df['actual_worth'].mean()
-median_worth=df['actual_worth'].median()
-std_worth=df['actual_worth'].std()
+df = df.dropna(subset=["instance_date"])
+df = df[df["trans_group_en"]=="Sales"]
+print(df[['procedure_name_en', 'reg_type_en']].value_counts())
 
-worth_quantile_90 = df['actual_worth'].quantile(.90)
-worth_quantile_95 = df['actual_worth'].quantile(.95)
-worth_quantile_99 = df['actual_worth'].quantile(.99)
+df = df[(df['actual_worth'] > 0) & (df['procedure_area'] > 0)]
 
-mean_meter_price=df['meter_sale_price'].mean()
-median_meter_price=df['meter_sale_price'].median()
-std_meter_price=df['meter_sale_price'].std()
-
-meter_quantile_90 = df['meter_sale_price'].quantile(.90)
-meter_quantile_95 = df['meter_sale_price'].quantile(.95)
-meter_quantile_99 = df['meter_sale_price'].quantile(.99)
-
+df['price_per_sqm'] = df.loc[:,'actual_worth']/df.loc[:,'procedure_area']
