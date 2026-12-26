@@ -3,7 +3,7 @@ import pandas as pd
 import numpy as np
 
 
-df = pd.read_csv(r"C:\Users\rajav\OneDrive\Desktop\dubai_property_tracker\dubai_property_market_tracker\data\raw\dubai_property_transactions.csv")
+df = pd.read_csv(r"C:\Users\rajav\OneDrive\Desktop\dubai_property_tracker\dubai_property_market_tracker\data\raw\dubai_property_transactions.csv.csv")
 print(df.head())
 
 print(df.columns)
@@ -58,3 +58,50 @@ print(df[['procedure_name_en', 'reg_type_en']].value_counts())
 df = df[(df['actual_worth'] > 0) & (df['procedure_area'] > 0)]
 
 df['price_per_sqm'] = df.loc[:,'actual_worth']/df.loc[:,'procedure_area']
+pd.set_option("display.width", 200)
+pd.set_option("display.max_columns", None)
+print(df.groupby('procedure_name_en')['price_per_sqm'].describe())
+print(df.groupby('property_type_en')['price_per_sqm'].describe())
+
+df.groupby("procedure_name_en")["price_per_sqm"].describe()[["count", "25%", "50%", "75%"]].round(0)
+print(df.shape)
+df = df[df["property_type_en"].isin(["Unit", "Villa"])]
+print(df.shape)
+print(df['price_per_sqm'].max())
+
+df=df[df["procedure_name_en"].isin(["Sell - Pre registration", "Sell", "Delayed Sell"])]
+print(df.shape)
+print(df['actual_worth'].sort_values(ascending=False).head(10))
+print(df['actual_worth'].sort_values(ascending=False).tail(10))
+
+print(df['procedure_area'].sort_values(ascending=False).head(10))
+print(df['procedure_area'].sort_values(ascending=False).tail(10))
+
+print(df.groupby("property_type_en")["price_per_sqm"].quantile([0.001, 0.01, 0.5, 0.99, 0.999]))
+
+df["area"] = df["master_project_en"].fillna(df["area_name_en"])
+print("distinct areas:", df["area"].nunique(), "| missing:", df["area"].isna().sum())
+
+cols = ["actual_worth", "procedure_area", "price_per_sqm", "procedure_name_en", "property_type_en", "area"]
+ranked = df.sort_values("price_per_sqm", ascending=False)
+print(ranked[cols].head(10))
+print(ranked[cols].tail(10))
+
+
+print("Before outlier rules: ", df.shape)
+
+df = df[df['actual_worth']>=50000]
+df = df[10<=df['procedure_area']]
+df = df[df['procedure_area']<=5000]
+print(df.shape)
+
+parts = []
+for name, i in df.groupby("property_type_en"):
+    low, high= i['price_per_sqm'].quantile([0.01, 0.99])
+    parts.append(i[i['price_per_sqm'].between(low, high)])
+df = pd.concat(parts).copy()
+print ("1-99 percentile trim: ", df.shape)
+
+df["year"] = df["instance_date"].dt.year
+df["month"] = df["instance_date"].dt.month
+df["day"] = df['instance_date'].dt.day
